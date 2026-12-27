@@ -1,0 +1,15 @@
+{
+  "_meta": { "name": "English" },
+  "screen": {},
+  "app": {
+    "name": "Ladeampel",
+    "summary": "Shows the PV charging traffic light with remaining PV, house and EV demand.",
+    "tile_name": "Ladeampel",
+    "tile_example": "PV: 12.4 kWh · Haus: 6.2 kWh · Auto: 18.0 kWh",
+    "opt_ampel": "Traffic light status",
+    "opt_pv_rest": "PV forecast remaining today",
+    "opt_haus_rest": "House consumption remaining",
+    "opt_speicher_bedarf": "Home battery demand",
+    "opt_auto_bedarf": "EV energy needed to 80%"
+  }
+}

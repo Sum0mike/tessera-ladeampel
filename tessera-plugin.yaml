@@ -1,0 +1,26 @@
+id: ladeampel
+version: 0.1.0
+api: "0.15"
+icon: flash
+maintainer: Sum0mike
+license: MIT
+stage: beta
+topics: [energy, home]
+requires:
+  esphome: 2026.6.2
+boards: any
+flash_kb: 4
+
+tiles:
+  - id: status
+    name: tile_name
+    icon: flash
+    sizes: { min: 2x1, max: 4x2 }
+    memory: 512
+    example: tile_example
+    options:
+      - { id: ampel, kind: entity, domains: [sensor], label: opt_ampel }
+      - { id: pv_rest, kind: entity, domains: [sensor], label: opt_pv_rest }
+      - { id: haus_rest, kind: entity, domains: [sensor], label: opt_haus_rest }
+      - { id: speicher_bedarf, kind: entity, domains: [sensor], label: opt_speicher_bedarf }
+      - { id: auto_bedarf, kind: entity, domains: [sensor], label: opt_auto_bedarf }
