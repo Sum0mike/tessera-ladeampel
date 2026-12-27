@@ -1,0 +1,31 @@
+time_zone: Europe/Berlin
+states:
+  sensor.ladeampel_status:
+    state: "grün"
+  binary_sensor.wallbox_stecker:
+    state: "on"
+  binary_sensor.wallbox_laden:
+    state: "on"
+  sensor.pv_prognose_rest:
+    state: "12.4"
+  sensor.hausverbrauch_rest:
+    state: "4.1"
+  sensor.hausspeicher_bedarf:
+    state: "2.1"
+  sensor.auto_ladebedarf:
+    state: "18.0"
+tiles:
+  - tile: status
+    name: Ladeampel
+    sizes: ["1x1", "1x2", "2x1", "2x2", "3x2", "4x2"]
+    options:
+      ampel: sensor.ladeampel_status
+      stecker: binary_sensor.wallbox_stecker
+      laden: binary_sensor.wallbox_laden
+      pv_rest: sensor.pv_prognose_rest
+      haus_rest: sensor.hausverbrauch_rest
+      speicher_bedarf: sensor.hausspeicher_bedarf
+      auto_bedarf: sensor.auto_ladebedarf
+      label_pv: PV-Prognose
+      label_haus: Hausverbrauch
+      label_auto: Autobedarf

@@ -3,10 +3,12 @@
   "screen": {},
   "app": {
     "name": "Ladeampel",
-    "summary": "Shows the PV charging traffic light with remaining PV, house and EV demand.",
+    "summary": "Shows the PV charging traffic light with plug/charging indicators and PV, house and EV demand.",
     "tile_name": "Ladeampel",
     "tile_example": "PV forecast: 12.4 kWh · House: 6.2 kWh · EV demand: 18.0 kWh",
     "opt_ampel": "Traffic light status",
+    "opt_stecker": "Plug connected",
+    "opt_laden": "Charging active",
     "opt_pv_rest": "PV forecast remaining today",
     "opt_haus_rest": "House consumption remaining",
     "opt_speicher_bedarf": "Home battery demand",

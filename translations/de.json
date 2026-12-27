@@ -3,10 +3,12 @@
   "screen": {},
   "app": {
     "name": "Ladeampel",
-    "summary": "Zeigt die PV-Ladeampel inkl. Rest-PV, Haus- und Autobedarf.",
+    "summary": "Zeigt die PV-Ladeampel inkl. Stecker-/Ladestatus sowie Rest-PV, Haus- und Autobedarf.",
     "tile_name": "Ladeampel",
     "tile_example": "PV-Prognose: 12.4 kWh · Hausverbrauch: 6.2 kWh · Autobedarf: 18.0 kWh",
     "opt_ampel": "Ampel-Status",
+    "opt_stecker": "Stecker gesteckt",
+    "opt_laden": "Ladevorgang aktiv",
     "opt_pv_rest": "PV Restprognose heute",
     "opt_haus_rest": "Hausverbrauch Rest heute",
     "opt_speicher_bedarf": "Hausspeicher Ladebedarf",

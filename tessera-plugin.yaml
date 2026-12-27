@@ -1,5 +1,5 @@
 id: ladeampel
-version: 0.2.0
+version: 0.3.0
 api: "0.15"
 icon: flash
 maintainer: Sum0mike
@@ -15,11 +15,13 @@ tiles:
   - id: status
     name: tile_name
     icon: flash
-    sizes: { min: 2x1, max: 4x2 }
-    memory: 768
+    sizes: { min: 1x1, max: 4x4 }
+    memory: 1024
     example: tile_example
     options:
       - { id: ampel, kind: entity, domains: [sensor], label: opt_ampel }
+      - { id: stecker, kind: entity, domains: [binary_sensor, sensor], label: opt_stecker }
+      - { id: laden, kind: entity, domains: [binary_sensor, sensor, switch], label: opt_laden }
       - { id: pv_rest, kind: entity, domains: [sensor], label: opt_pv_rest }
       - { id: haus_rest, kind: entity, domains: [sensor], label: opt_haus_rest }
       - { id: speicher_bedarf, kind: entity, domains: [sensor], label: opt_speicher_bedarf }

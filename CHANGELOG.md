@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0 - 2026-12-27
+- Vollständig skalierbares Design für alle Kachelgrößen von `1x1` bis `4x4` (inkl. dynamischer Schrift- und Icon-Größen).
+- Die Ampel nutzt jetzt immer die volle Kachelhöhe (`ctx.height`) mit sanftem Leuchtring (Glow).
+- Ausgeschriebenen Status-Text entfernt; stattdessen zwei moderne Icon-Indikatoren für **Stecker gesteckt** (`power-plug`) und **Ladevorgang aktiv** (`flash`) über eigene Home-Assistant-Entitäten.
+- Moderneres Zeilen-Design mit abgerundeten Karten-Streifen und passenden Icons (PV, Haus/Speicher, E-Auto).
+
 ## 0.2.0 - 2026-12-27
 - Moderneres Design: größere Ampel mit Leuchtring (Glow), Status-Badge und Trennlinie.
 - PV-Prognose, Hausverbrauch und Autobedarf werden untereinander als übersichtliche Zeilen mit rechtsbündigen kWh-Werten dargestellt.
