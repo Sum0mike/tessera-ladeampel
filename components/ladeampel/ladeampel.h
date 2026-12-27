@@ -7,46 +7,55 @@
 #include <cstdlib>
 #include <cstring>
 
-namespace ladeampel {
+namespace esphome::ladeampel {
 
-using namespace tessera;
+using tessera::Font;
+using tessera::Tone;
+namespace ui = tessera::ui;
 
-class LadeampelTile : public Tile {
+class LadeampelTile : public tessera::Tile {
  public:
-  void create(const TileContext &ctx) override {
+  void create(const tessera::TileContext &ctx) override {
     lv_obj_t *root = ctx.parent;
-    lv_obj_set_flex_flow(root, LV_FLEX_FLOW_ROW);
-    lv_obj_set_flex_align(root, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-    lv_obj_set_style_pad_column(root, ui::mm(3), 0);
 
-    // Linke Spalte: Ampel-Gehäuse mit 3 Punkten
+    // Linke Spalte: Ampel-Gehäuse mit 3 Punkten (ohne LVGL-Flex, explizit positioniert)
+    const int pad = ui::px(5);
+    const int gap = ui::px(4);
+    const int max_dot = (ctx.height - 2 * pad - 2 * gap) / 3;
+    const int dot_size = std::max(ui::px(6), std::min(ui::mm(4), max_dot));
+    const int housing_w = dot_size + 2 * pad;
+    const int housing_h = 3 * dot_size + 2 * gap + 2 * pad;
+    const int housing_y = std::max(0, (ctx.height - housing_h) / 2);
+
     housing_ = ui::block(root, theme::TRACK);
-    lv_obj_set_size(housing_, ui::mm(8), LV_SIZE_CONTENT);
-    lv_obj_set_style_radius(housing_, ui::mm(4), 0);
-    lv_obj_set_style_pad_all(housing_, ui::px(6), 0);
-    lv_obj_set_style_pad_row(housing_, ui::px(5), 0);
-    lv_obj_set_flex_flow(housing_, LV_FLEX_FLOW_COLUMN);
-    lv_obj_set_flex_align(housing_, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+    lv_obj_set_pos(housing_, 0, housing_y);
+    lv_obj_set_size(housing_, housing_w, housing_h);
+    lv_obj_set_style_radius(housing_, housing_w / 2, 0);
+    lv_obj_set_style_pad_all(housing_, 0, 0);
 
-    int dot_size = ui::mm(4);
-    dot_red_ = make_dot_(housing_, dot_size);
-    dot_yellow_ = make_dot_(housing_, dot_size);
-    dot_green_ = make_dot_(housing_, dot_size);
+    dot_red_ = make_dot_(housing_, pad, pad, dot_size);
+    dot_yellow_ = make_dot_(housing_, pad, pad + dot_size + gap, dot_size);
+    dot_green_ = make_dot_(housing_, pad, pad + 2 * (dot_size + gap), dot_size);
 
     // Rechte Spalte: Titel + kWh-Werte
-    lv_obj_t *info = lv_obj_create(root);
-    lv_obj_remove_style_all(info);
-    lv_obj_set_flex_grow(info, 1);
-    lv_obj_set_height(info, LV_SIZE_CONTENT);
-    lv_obj_set_flex_flow(info, LV_FLEX_FLOW_COLUMN);
-    lv_obj_set_style_pad_row(info, ui::px(4), 0);
+    const int col_gap = ui::mm(3);
+    const int info_x = housing_w + col_gap;
+    const int info_w = std::max(1, ctx.width - info_x);
+    const int title_h = ui::line_height(Font::TITLE);
+    const int body_line = ui::line_height(Font::BODY);
+    const int row_gap = ui::px(4);
+    const int body_h = std::max(body_line, std::min(body_line * 2, ctx.height - title_h - row_gap));
+    const int total_text_h = title_h + row_gap + body_h;
+    const int text_y = std::max(0, (ctx.height - total_text_h) / 2);
 
-    title_ = ui::label(info, Font::TITLE, theme::INK);
-    lv_obj_set_width(title_, LV_PCT(100));
+    title_ = ui::label(root, Font::TITLE, theme::INK);
+    lv_obj_set_pos(title_, info_x, text_y);
+    lv_obj_set_width(title_, info_w);
     ui::set_text(title_, "Ladeampel");
 
-    details_ = ui::text(info, Font::BODY, theme::INK);
-    lv_obj_set_size(details_, LV_PCT(100), ui::line_height(Font::BODY) * 2);
+    details_ = ui::text(root, Font::BODY, theme::INK);
+    lv_obj_set_pos(details_, info_x, text_y + title_h + row_gap);
+    lv_obj_set_size(details_, info_w, body_h);
     lv_obj_set_style_opa(details_, LV_OPA_70, 0);
     ui::set_text(details_, "Warte auf Daten...");
 
@@ -59,10 +68,10 @@ class LadeampelTile : public Tile {
 
     const char *state = entities["ampel"]["state"] | "grau";
 
-    float pv = std::max(read_float_(entities["pv_rest"]["state"]), 0.0f);
-    float haus = read_float_(entities["haus_rest"]["state"]) +
-                 read_float_(entities["speicher_bedarf"]["state"]);
-    float auto_kwh = read_float_(entities["auto_bedarf"]["state"]);
+    const float pv = std::max(read_float_(entities["pv_rest"]["state"] | ""), 0.0f);
+    const float haus = read_float_(entities["haus_rest"]["state"] | "") +
+                       read_float_(entities["speicher_bedarf"]["state"] | "");
+    const float auto_kwh = read_float_(entities["auto_bedarf"]["state"] | "");
 
     if (strcmp(state, "rot") == 0) {
       light_ = Light::RED;
@@ -105,8 +114,9 @@ class LadeampelTile : public Tile {
   lv_obj_t *details_{nullptr};
   Light light_{Light::OFF};
 
-  static lv_obj_t *make_dot_(lv_obj_t *parent, int size) {
+  static lv_obj_t *make_dot_(lv_obj_t *parent, int x, int y, int size) {
     lv_obj_t *dot = ui::block(parent, theme::TRACK);
+    lv_obj_set_pos(dot, x, y);
     lv_obj_set_size(dot, size, size);
     lv_obj_set_style_radius(dot, LV_RADIUS_CIRCLE, 0);
     return dot;
@@ -135,11 +145,11 @@ class LadeampelTile : public Tile {
   }
 };
 
-class LadeampelPlugin : public Plugin, public esphome::Component {
+class LadeampelPlugin : public esphome::Component, public tessera::Plugin {
  public:
   void setup() override {
     add_tile("status", []() { return new LadeampelTile(); });
   }
 };
 
-}  // namespace ladeampel
+}  // namespace esphome::ladeampel
