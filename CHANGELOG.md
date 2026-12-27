@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1 - 2026-12-27
+- Verbesserte Auswertung für Huawei SCharger und andere Wallboxen (`Bereit`, `Lädt`, `No Car Connected`, `PV Power Waiting`, `PV Power Charging`, `Charging`).
+- Offizielles Tessera-Style Vorschaubild (`store.png`) mit Logo und englischer Beschreibung.
+
 ## 0.3.0 - 2026-12-27
 - Vollständig skalierbares Design für alle Kachelgrößen von `1x1` bis `4x4` (inkl. dynamischer Schrift- und Icon-Größen).
 - Die Ampel nutzt jetzt immer die volle Kachelhöhe (`ctx.height`) mit sanftem Leuchtring (Glow).

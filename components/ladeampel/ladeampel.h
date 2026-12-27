@@ -3,9 +3,11 @@
 #include "esphome/core/component.h"
 #include "esphome/components/smart_display/plugin_api.h"
 #include <algorithm>
+#include <cctype>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <string>
 
 namespace esphome::ladeampel {
 
@@ -183,8 +185,8 @@ class LadeampelTile : public tessera::Tile {
     if (entities.isNull()) return;
 
     const char *state = entities["ampel"]["state"] | "grau";
-    plugged_ = is_active_(entities["stecker"]["state"] | "");
-    charging_ = is_active_(entities["laden"]["state"] | "");
+    plugged_ = is_plugged_(entities["stecker"]["state"] | "");
+    charging_ = is_charging_(entities["laden"]["state"] | "");
 
     const float pv = std::max(read_float_(entities["pv_rest"]["state"] | ""), 0.0f);
     const float haus = read_float_(entities["haus_rest"]["state"] | "") +
@@ -405,19 +407,64 @@ class LadeampelTile : public tessera::Tile {
     ui::set_text(label, buf);
   }
 
-  static bool is_active_(const char *s) {
-    if (!s || !*s) return false;
-    if (strcmp(s, "on") == 0 || strcmp(s, "true") == 0 || strcmp(s, "1") == 0 ||
-        strcmp(s, "yes") == 0 || strcmp(s, "ja") == 0 || strcmp(s, "connected") == 0 ||
-        strcmp(s, "plugged") == 0 || strcmp(s, "charging") == 0 || strcmp(s, "active") == 0 ||
-        strcmp(s, "aktiv") == 0 || strcmp(s, "lädt") == 0 || strcmp(s, "laedt") == 0 ||
-        strcmp(s, "gesteckt") == 0 || strcmp(s, "eingesteckt") == 0 || strcmp(s, "On") == 0 ||
-        strcmp(s, "True") == 0 || strcmp(s, "Charging") == 0 || strcmp(s, "Connected") == 0) {
-      return true;
+  static std::string to_lower_(const char *s) {
+    std::string out;
+    if (!s) return out;
+    out.reserve(strlen(s));
+    for (; *s; ++s) {
+      out.push_back(static_cast<char>(std::tolower(static_cast<unsigned char>(*s))));
     }
+    return out;
+  }
+
+  static bool is_positive_number_(const char *s) {
+    if (!s || !*s) return false;
     char *end = nullptr;
     const float v = strtof(s, &end);
     return (end != s && v > 0.0f);
+  }
+
+  static bool is_plugged_(const char *s) {
+    if (!s || !*s) return false;
+    const std::string low = to_lower_(s);
+    if (low == "off" || low == "false" || low == "0" || low == "no" || low == "nein" ||
+        low == "none" || low == "unknown" || low == "unavailable" || low == "disconnected" ||
+        low == "unplugged" || low == "not connected" || low == "no car connected" ||
+        low == "getrennt" || low.find("no car") != std::string::npos ||
+        low.find("not connected") != std::string::npos || low.find("disconnected") != std::string::npos ||
+        low.find("kein fahrzeug") != std::string::npos || low.find("nicht verbunden") != std::string::npos) {
+      return false;
+    }
+    if (low == "on" || low == "true" || low == "1" || low == "yes" || low == "ja" ||
+        low == "lädt" || low == "Lädt" || low == "laedt" ||
+        low.find("connect") != std::string::npos || low.find("plug") != std::string::npos ||
+        low.find("charg") != std::string::npos || low.find("wait") != std::string::npos ||
+        low.find("pv power") != std::string::npos || low.find("gesteckt") != std::string::npos ||
+        low.find("ready") != std::string::npos || low.find("bereit") != std::string::npos ||
+        low.find("finished") != std::string::npos || low.find("complete") != std::string::npos ||
+        low.find("paused") != std::string::npos) {
+      return true;
+    }
+    return is_positive_number_(s);
+  }
+
+  static bool is_charging_(const char *s) {
+    if (!s || !*s) return false;
+    if (strstr(s, "Lädt") != nullptr || strstr(s, "lädt") != nullptr) return true;
+    const std::string low = to_lower_(s);
+    if (low == "off" || low == "false" || low == "0" || low == "no" || low == "nein" ||
+        low == "none" || low == "unknown" || low == "unavailable" || low == "bereit" ||
+        low == "ready" || low == "idle" || low == "waiting" || low == "paused" ||
+        low == "finished" || low == "complete" || low.find("waiting") != std::string::npos ||
+        low.find("no car") != std::string::npos || low.find("disconnected") != std::string::npos) {
+      return false;
+    }
+    if (low == "on" || low == "true" || low == "1" || low == "yes" || low == "ja" ||
+        low == "active" || low == "aktiv" || low == "laedt" ||
+        low.find("charg") != std::string::npos) {
+      return true;
+    }
+    return is_positive_number_(s);
   }
 
   static float read_float_(const char *s) {
