@@ -1,5 +1,5 @@
 id: ladeampel
-version: 0.1.0
+version: 0.2.0
 api: "0.15"
 icon: flash
 maintainer: Sum0mike
@@ -16,7 +16,7 @@ tiles:
     name: tile_name
     icon: flash
     sizes: { min: 2x1, max: 4x2 }
-    memory: 512
+    memory: 768
     example: tile_example
     options:
       - { id: ampel, kind: entity, domains: [sensor], label: opt_ampel }
@@ -24,3 +24,6 @@ tiles:
       - { id: haus_rest, kind: entity, domains: [sensor], label: opt_haus_rest }
       - { id: speicher_bedarf, kind: entity, domains: [sensor], label: opt_speicher_bedarf }
       - { id: auto_bedarf, kind: entity, domains: [sensor], label: opt_auto_bedarf }
+      - { id: label_pv, kind: text, label: opt_label_pv, default: "PV-Prognose" }
+      - { id: label_haus, kind: text, label: opt_label_haus, default: "Hausverbrauch" }
+      - { id: label_auto, kind: text, label: opt_label_auto, default: "Autobedarf" }

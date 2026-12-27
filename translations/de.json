@@ -5,11 +5,14 @@
     "name": "Ladeampel",
     "summary": "Zeigt die PV-Ladeampel inkl. Rest-PV, Haus- und Autobedarf.",
     "tile_name": "Ladeampel",
-    "tile_example": "PV: 12.4 kWh · Haus: 6.2 kWh · Auto: 18.0 kWh",
+    "tile_example": "PV-Prognose: 12.4 kWh · Hausverbrauch: 6.2 kWh · Autobedarf: 18.0 kWh",
     "opt_ampel": "Ampel-Status",
     "opt_pv_rest": "PV Restprognose heute",
     "opt_haus_rest": "Hausverbrauch Rest heute",
     "opt_speicher_bedarf": "Hausspeicher Ladebedarf",
-    "opt_auto_bedarf": "Auto Restenergie bis 80 %"
+    "opt_auto_bedarf": "Auto Restenergie bis 80 %",
+    "opt_label_pv": "Text für PV-Prognose",
+    "opt_label_haus": "Text für Hausverbrauch",
+    "opt_label_auto": "Text für Autobedarf"
   }
 }

@@ -1,4 +1,9 @@
 # Changelog
 
+## 0.2.0 - 2026-12-27
+- Moderneres Design: größere Ampel mit Leuchtring (Glow), Status-Badge und Trennlinie.
+- PV-Prognose, Hausverbrauch und Autobedarf werden untereinander als übersichtliche Zeilen mit rechtsbündigen kWh-Werten dargestellt.
+- Die drei Zeilenbeschriftungen sind jetzt direkt in den Kachel-Optionen editierbar.
+
 ## 0.1.0 - 2026-12-27
 - Erste Version: Ladeampel-Kachel mit 3-farbiger Anzeige und kWh-Übersicht.
