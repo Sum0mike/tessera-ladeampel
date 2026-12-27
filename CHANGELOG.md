@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.2 - 2026-12-27
+- Verbesserte Text- und Icon-Skalierung über alle Kachelgrößen (`BODY` → `BODY_LARGE` → `TITLE` / `HEADLINE`).
+- In den kleinsten Kachelformaten (`1x1`, `1x2`, schmales `2x1`) werden jetzt direkt Symbol + Wert mit Einheit (`kWh`) neben der Ampel angezeigt.
+- Englisches Store-Banner (`EV charging light`) und aktualisierte `translations/en.json`.
+
 ## 0.3.1 - 2026-12-27
 - Verbesserte Auswertung für Huawei SCharger und andere Wallboxen (`Bereit`, `Lädt`, `No Car Connected`, `PV Power Waiting`, `PV Power Charging`, `Charging`).
 - Offizielles Tessera-Style Vorschaubild (`store.png`) mit Logo und englischer Beschreibung.

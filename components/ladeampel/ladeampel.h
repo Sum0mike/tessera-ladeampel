@@ -36,31 +36,25 @@ class LadeampelTile : public tessera::Tile {
 
     // ---- 1. Ampel skaliert immer über die volle Kachelhöhe ----
     const int housing_h = std::max(ui::px(36), ctx.height);
-    int dot_size = std::max(ui::px(8), (housing_h * 10) / 44);  // 3 Lampen ≈ 68 % der Gesamthöhe
-    int halo_extra = std::max(ui::px(4), dot_size / 3);
-    int housing_pad = std::max(ui::px(4), halo_extra / 2 + ui::px(2));
+    int dot_size = std::max(ui::px(7), (housing_h * 10) / 44);  // 3 Lampen ≈ 68 % der Gesamthöhe
+    int halo_extra = std::max(ui::px(3), dot_size / 3);
+    int housing_pad = std::max(ui::px(3), halo_extra / 2 + ui::px(2));
     int housing_w = dot_size + 2 * housing_pad;
 
-    // Auf sehr schmalen Kacheln (z. B. 1x2) Breite begrenzen, damit Platz für die Chips bleibt
-    const int max_housing_w = std::max(ui::px(24), (ctx.width * 55) / 100);
+    // Auf sehr schmalen Kacheln (1x1 / 1x2) Ampel-Breite moderat halten, damit Symbol + kWh-Wert daneben passen
+    const int max_housing_w = std::max(ui::px(20), (ctx.width * 28) / 100);
     if (housing_w > max_housing_w) {
       housing_w = max_housing_w;
-      housing_pad = std::max(ui::px(3), housing_w / 6);
-      dot_size = std::max(ui::px(8), housing_w - 2 * housing_pad);
-      halo_extra = std::max(ui::px(3), std::min(dot_size / 3, housing_pad * 2 - ui::px(2)));
+      housing_pad = std::max(ui::px(2), housing_w / 6);
+      dot_size = std::max(ui::px(6), housing_w - 2 * housing_pad);
+      halo_extra = std::max(ui::px(2), std::min(dot_size / 3, housing_pad * 2));
     }
     const int halo_size = dot_size + halo_extra;
-    const int lamp_gap = std::max(ui::px(3), (housing_h - 3 * dot_size - 2 * housing_pad) / 2);
+    const int lamp_gap = std::max(ui::px(2), (housing_h - 3 * dot_size - 2 * housing_pad) / 2);
 
-    // Prüfen, ob wir im Kompakt-Modus sind (1 Spalte, z. B. 1x1 / 1x2 -> nur Ampel + Stecker/Laden-Chips)
-    const int col_gap = std::max(ui::px(6), std::min(ui::mm(4), ctx.width / 22));
-    const int min_text_area = ui::text_width("99.9 kWh", Font::BODY) + ui::px(48);
-    const bool compact_only = (ctx.columns <= 1) || (ctx.width - housing_w - col_gap < min_text_area);
-
-    // ---- 2. Ampel-Gehäuse erstellen ----
-    const int housing_x = compact_only ? std::max(0, (ctx.width - housing_w - col_gap - std::max(ui::px(24), housing_w * 7 / 10)) / 2) : 0;
+    // Ampel-Gehäuse erstellen
     housing_ = ui::block(root, theme::TRACK);
-    lv_obj_set_pos(housing_, housing_x, 0);
+    lv_obj_set_pos(housing_, 0, 0);
     lv_obj_set_size(housing_, housing_w, housing_h);
     lv_obj_set_style_radius(housing_, housing_w / 2, 0);
     lv_obj_set_style_pad_all(housing_, 0, 0);
@@ -75,107 +69,107 @@ class LadeampelTile : public tessera::Tile {
     make_lamp_(housing_, dot_x, first_lamp_y + dot_size + lamp_gap, dot_size, halo_size, halo_yellow_, dot_yellow_);
     make_lamp_(housing_, dot_x, first_lamp_y + 2 * (dot_size + lamp_gap), dot_size, halo_size, halo_green_, dot_green_);
 
-    // ---- 3. Kompakt-Modus (1x1 / 1x2): große Ampel + 2 gestapelte Status-Chips ----
-    if (compact_only) {
-      const int rem_w = std::max(1, ctx.width - (housing_x + housing_w + col_gap));
-      const int chip_gap = std::max(ui::px(6), ctx.height / 14);
-      const int chip_size = std::max(ui::px(22), std::min(rem_w, (ctx.height - chip_gap) / 2));
-      const Font chip_font = (chip_size >= ui::line_height(Font::ICON) + ui::px(8)) ? Font::ICON : Font::ICON_SMALL;
-      const int chip_x = housing_x + housing_w + col_gap + std::max(0, (rem_w - chip_size) / 2);
-      const int stack_h = 2 * chip_size + chip_gap;
-      const int stack_y = std::max(0, (ctx.height - stack_h) / 2);
-
-      make_chip_(root, chip_x, stack_y, chip_size, chip_font, ICON_PLUG, plug_chip_, plug_icon_);
-      make_chip_(root, chip_x, stack_y + chip_size + chip_gap, chip_size, chip_font, ICON_FLASH, charge_chip_,
-                 charge_icon_);
-      apply_visuals_();
-      return;
-    }
-
-    // ---- 4. Standard-/Groß-Modus (ab 2x1 bis 4x4): skalierende Schriften & Layout ----
+    // ---- 2. Rechte Spalte: dynamisch skalierende Schriftgrößen & Layout ----
+    const int col_gap = std::max(ui::px(5), std::min(ui::mm(4), ctx.width / 24));
     const int info_x = housing_w + col_gap;
     const int info_w = std::max(1, ctx.width - info_x);
 
-    // Dynamische Schriftgrößen passend zur Kachelgröße
-    const bool large_tile = (ctx.height >= ui::px(195) && info_w >= ui::px(220));
-    const bool xlarge_tile = (ctx.height >= ui::px(260) && info_w >= ui::px(280));
-    const Font title_font = xlarge_tile ? Font::HEADLINE : Font::TITLE;
-    const Font row_font = large_tile ? Font::BODY_LARGE : Font::BODY;
-    const Font chip_icon_font = xlarge_tile ? Font::ICON : Font::ICON_SMALL;
-    const Font row_icon_font = large_tile ? Font::ICON_SMALL : Font::ICON_SMALL;
+    // Schrift- und Icon-Größen passend zur Kachelgröße wählen
+    Font title_font = Font::TITLE;
+    Font lbl_font = Font::BODY;
+    Font val_font = Font::BODY;
+    Font chip_icon_font = Font::ICON_SMALL;
+    Font row_icon_font = Font::ICON_SMALL;
+
+    if (ctx.height >= ui::px(270) && info_w >= ui::px(280)) {
+      title_font = Font::HEADLINE;
+      lbl_font = Font::BODY_LARGE;
+      val_font = Font::TITLE;
+      chip_icon_font = Font::ICON;
+      row_icon_font = Font::ICON;
+    } else if (ctx.height >= ui::px(185) && info_w >= ui::px(195)) {
+      title_font = Font::TITLE;
+      lbl_font = Font::BODY_LARGE;
+      val_font = Font::BODY_LARGE;
+      chip_icon_font = Font::ICON_SMALL;
+      row_icon_font = Font::ICON_SMALL;
+    }
 
     const int title_h = ui::line_height(title_font);
-    const int row_text_h = ui::line_height(row_font);
+    const int row_text_h = std::max(ui::line_height(lbl_font), ui::line_height(val_font));
     const int chip_icon_h = ui::line_height(chip_icon_font);
     const int row_icon_h = ui::line_height(row_icon_font);
 
-    const int chip_size = std::max(title_h, chip_icon_h + ui::px(8));
-    const int chip_gap = ui::px(6);
-    const int header_h = std::max(title_h, chip_size);
+    // Entscheiden, ob genug Breite für ausgeschriebene Zeilen-Texte da ist;
+    // in den kleinsten Formaten (1x1, 1x2, schmales 2x1) werden nur Symbol + Wert mit Einheit angezeigt!
+    const int val_sample_w = ui::text_width("99.9 kWh", val_font) + ui::px(2);
+    const int min_lbl_w = ui::px(58);
+    const bool show_labels = (info_w >= row_icon_h + ui::px(14) + min_lbl_w + val_sample_w);
 
-    // Prüfen, ob Header + 3 Zeilen untereinander passen (bei sehr flacher 2x1-Kachel ggf. kompakter)
-    const bool show_header = ctx.height >= header_h + 3 * row_text_h + ui::px(6);
+    const int chip_size = std::max(show_labels ? title_h : chip_icon_h + ui::px(6), chip_icon_h + ui::px(6));
+    const int chip_gap = ui::px(5);
+    const int header_h = show_labels ? std::max(title_h, chip_size) : chip_size;
+
+    // Header (Titel + Chips, bzw. im Mini-Format nur die beiden Chips oben) nur wenn vertikal genug Platz
+    const bool show_header = ctx.height >= header_h + 3 * std::max(row_text_h, row_icon_h) + ui::px(8);
     const int avail_for_rows = show_header ? (ctx.height - header_h - ui::px(6)) : ctx.height;
     const int min_pill_h = std::max(row_text_h, row_icon_h) + ui::px(8);
     const bool use_pills = avail_for_rows >= 3 * min_pill_h + ui::px(10);
 
-    int rows_x = info_x;
-    int rows_w = info_w;
     int rows_y = 0;
-    int row_h = row_text_h;
-    int row_gap = ui::px(3);
+    int row_h = std::max(row_text_h, row_icon_h);
+    int row_gap = ui::px(2);
 
     if (show_header) {
       const int header_gap = use_pills ? std::max(ui::px(6), std::min(ui::px(14), avail_for_rows / 14))
-                                       : std::max(ui::px(3), (avail_for_rows - 3 * row_text_h) / 4);
-      const int rows_area_h = std::max(3 * row_text_h, ctx.height - header_h - header_gap);
+                                       : std::max(ui::px(3), (avail_for_rows - 3 * row_h) / 4);
+      const int rows_area_h = std::max(3 * row_h, ctx.height - header_h - header_gap);
       row_gap = use_pills ? std::max(ui::px(4), std::min(ui::px(10), rows_area_h / 18))
-                          : std::max(ui::px(2), std::min(ui::px(6), (rows_area_h - 3 * row_text_h) / 2));
-      row_h = use_pills ? std::max(min_pill_h, (rows_area_h - 2 * row_gap) / 3) : row_text_h;
+                          : std::max(ui::px(2), std::min(ui::px(6), (rows_area_h - 3 * row_h) / 2));
+      row_h = use_pills ? std::max(min_pill_h, (rows_area_h - 2 * row_gap) / 3) : row_h;
 
       const int total_h = header_h + header_gap + 3 * row_h + 2 * row_gap;
       const int top_y = std::max(0, (ctx.height - total_h) / 2);
 
-      // Titel links
       const int chips_total_w = 2 * chip_size + chip_gap;
-      const int title_w = std::max(1, info_w - chips_total_w - ui::px(6));
-      title_ = ui::label(root, title_font, theme::INK);
-      lv_obj_set_pos(title_, info_x, top_y + (header_h - title_h) / 2);
-      lv_obj_set_width(title_, title_w);
-      ui::set_text(title_, title_text_);
+      if (show_labels) {
+        const int title_w = std::max(1, info_w - chips_total_w - ui::px(6));
+        title_ = ui::label(root, title_font, theme::INK);
+        lv_obj_set_pos(title_, info_x, top_y + (header_h - title_h) / 2);
+        lv_obj_set_width(title_, title_w);
+        ui::set_text(title_, title_text_);
 
-      // Stecker- & Lade-Chip rechts
-      const int plug_x = info_x + info_w - chips_total_w;
-      const int charge_x = plug_x + chip_size + chip_gap;
-      const int chip_y = top_y + (header_h - chip_size) / 2;
-      make_chip_(root, plug_x, chip_y, chip_size, chip_icon_font, ICON_PLUG, plug_chip_, plug_icon_);
-      make_chip_(root, charge_x, chip_y, chip_size, chip_icon_font, ICON_FLASH, charge_chip_, charge_icon_);
+        const int plug_x = info_x + info_w - chips_total_w;
+        const int charge_x = plug_x + chip_size + chip_gap;
+        const int chip_y = top_y + (header_h - chip_size) / 2;
+        make_chip_(root, plug_x, chip_y, chip_size, chip_icon_font, ICON_PLUG, plug_chip_, plug_icon_);
+        make_chip_(root, charge_x, chip_y, chip_size, chip_icon_font, ICON_FLASH, charge_chip_, charge_icon_);
+      } else {
+        // Kleinste Formate (z. B. 1x2): beide Status-Chips mittig oben über den 3 Symbol+Wert-Zeilen
+        const int plug_x = info_x + std::max(0, (info_w - chips_total_w) / 2);
+        const int charge_x = plug_x + chip_size + chip_gap;
+        make_chip_(root, plug_x, top_y, chip_size, chip_icon_font, ICON_PLUG, plug_chip_, plug_icon_);
+        make_chip_(root, charge_x, top_y, chip_size, chip_icon_font, ICON_FLASH, charge_chip_, charge_icon_);
+      }
 
       rows_y = top_y + header_h + header_gap;
     } else {
-      // Ultra-flache 2x1-Kachel: 3 Zeilen links, 2 kleine Chips rechts vertikal gestapelt
-      const int small_chip = std::max(ui::px(20), std::min(ui::px(28), (ctx.height - ui::px(4)) / 2));
-      const int chip_x = info_x + info_w - small_chip;
-      const int stack_gap = ui::px(4);
-      const int stack_y = std::max(0, (ctx.height - (2 * small_chip + stack_gap)) / 2);
-      make_chip_(root, chip_x, stack_y, small_chip, Font::ICON_SMALL, ICON_PLUG, plug_chip_, plug_icon_);
-      make_chip_(root, chip_x, stack_y + small_chip + stack_gap, small_chip, Font::ICON_SMALL, ICON_FLASH,
-                 charge_chip_, charge_icon_);
-
-      rows_w = std::max(1, info_w - small_chip - ui::px(6));
-      row_h = row_text_h;
+      // Sehr flache Kachel (z. B. 1x1 oder flaches 2x1): maximale Höhe für die 3 Zeilen (Symbol + Wert)
       row_gap = std::max(ui::px(1), std::min(ui::px(4), (ctx.height - 3 * row_h) / 2));
       rows_y = std::max(0, (ctx.height - (3 * row_h + 2 * row_gap)) / 2);
     }
 
-    const int val_w = std::min(rows_w / 2, ui::text_width("999.9 kWh", row_font) + ui::px(4));
+    const int val_w = show_labels ? std::min(info_w / 2, ui::text_width("999.9 kWh", val_font) + ui::px(4))
+                                  : std::max(1, info_w - row_icon_h - ui::px(6));
 
-    make_row_(root, rows_x, rows_y, rows_w, row_h, val_w, use_pills, row_font, row_icon_font, ICON_SOLAR,
-              label_pv_text_, row_pv_bg_, row_pv_icon_, row_pv_lbl_, row_pv_val_);
-    make_row_(root, rows_x, rows_y + row_h + row_gap, rows_w, row_h, val_w, use_pills, row_font, row_icon_font,
-              ICON_HOME_BATTERY, label_haus_text_, row_haus_bg_, row_haus_icon_, row_haus_lbl_, row_haus_val_);
-    make_row_(root, rows_x, rows_y + 2 * (row_h + row_gap), rows_w, row_h, val_w, use_pills, row_font, row_icon_font,
-              ICON_CAR_ELECTRIC, label_auto_text_, row_auto_bg_, row_auto_icon_, row_auto_lbl_, row_auto_val_);
+    make_row_(root, info_x, rows_y, info_w, row_h, val_w, use_pills, show_labels, lbl_font, val_font, row_icon_font,
+              ICON_SOLAR, label_pv_text_, row_pv_bg_, row_pv_icon_, row_pv_lbl_, row_pv_val_);
+    make_row_(root, info_x, rows_y + row_h + row_gap, info_w, row_h, val_w, use_pills, show_labels, lbl_font, val_font,
+              row_icon_font, ICON_HOME_BATTERY, label_haus_text_, row_haus_bg_, row_haus_icon_, row_haus_lbl_,
+              row_haus_val_);
+    make_row_(root, info_x, rows_y + 2 * (row_h + row_gap), info_w, row_h, val_w, use_pills, show_labels, lbl_font,
+              val_font, row_icon_font, ICON_CAR_ELECTRIC, label_auto_text_, row_auto_bg_, row_auto_icon_,
+              row_auto_lbl_, row_auto_val_);
 
     apply_visuals_();
   }
@@ -295,9 +289,9 @@ class LadeampelTile : public tessera::Tile {
     lv_obj_center(icon);
   }
 
-  static void make_row_(lv_obj_t *parent, int x, int y, int w, int h, int val_w, bool pill, Font text_font,
-                        Font icon_font, uint32_t codepoint, const char *label_text, lv_obj_t *&bg, lv_obj_t *&icon,
-                        lv_obj_t *&lbl, lv_obj_t *&val) {
+  static void make_row_(lv_obj_t *parent, int x, int y, int w, int h, int val_w, bool pill, bool show_label,
+                        Font lbl_font, Font val_font, Font icon_font, uint32_t codepoint, const char *label_text,
+                        lv_obj_t *&bg, lv_obj_t *&icon, lv_obj_t *&lbl, lv_obj_t *&val) {
     lv_obj_t *host = parent;
     int rx = x;
     int ry = y;
@@ -311,34 +305,36 @@ class LadeampelTile : public tessera::Tile {
       lv_obj_set_style_pad_all(bg, 0, 0);
       lv_obj_set_style_bg_opa(bg, LV_OPA_60, 0);
       host = bg;
-      const int pad_x = std::max(ui::px(8), h / 4);
+      const int pad_x = std::max(ui::px(6), std::min(ui::px(12), h / 4));
       rx = pad_x;
       ry = 0;
       inner_w = std::max(1, w - 2 * pad_x);
     }
 
-    const int text_h = ui::line_height(text_font);
+    const int lbl_h = ui::line_height(lbl_font);
+    const int val_h = ui::line_height(val_font);
     const int icon_h = ui::line_height(icon_font);
-    const int text_y = ry + std::max(0, (h - text_h) / 2);
 
-    int lbl_x = rx;
-    if (pill) {
-      icon = ui::label(host, icon_font, theme::MUTED);
-      ui::set_text(icon, ui::icon(codepoint));
-      lv_obj_set_pos(icon, rx, ry + std::max(0, (h - icon_h) / 2));
-      lbl_x = rx + icon_h + ui::px(6);
+    // Symbol immer links anzeigen (auch in den kleinsten Formaten!)
+    icon = ui::label(host, icon_font, theme::MUTED);
+    ui::set_text(icon, ui::icon(codepoint));
+    lv_obj_set_pos(icon, rx, ry + std::max(0, (h - icon_h) / 2));
+
+    if (show_label) {
+      const int lbl_x = rx + icon_h + ui::px(6);
+      const int lbl_w = std::max(1, (rx + inner_w) - val_w - ui::px(6) - lbl_x);
+      lbl = ui::label(host, lbl_font, theme::MUTED);
+      lv_obj_set_pos(lbl, lbl_x, ry + std::max(0, (h - lbl_h) / 2));
+      lv_obj_set_width(lbl, lbl_w);
+      ui::set_text(lbl, label_text);
     }
 
-    const int lbl_w = std::max(1, (rx + inner_w) - val_w - ui::px(6) - lbl_x);
+    const int val_x = show_label ? (rx + inner_w - val_w) : (rx + icon_h + ui::px(4));
+    const int actual_val_w = show_label ? val_w : std::max(1, (rx + inner_w) - val_x);
 
-    lbl = ui::label(host, text_font, theme::MUTED);
-    lv_obj_set_pos(lbl, lbl_x, text_y);
-    lv_obj_set_width(lbl, lbl_w);
-    ui::set_text(lbl, label_text);
-
-    val = ui::label(host, text_font, theme::INK);
-    lv_obj_set_pos(val, rx + inner_w - val_w, text_y);
-    lv_obj_set_width(val, val_w);
+    val = ui::label(host, val_font, theme::INK);
+    lv_obj_set_pos(val, val_x, ry + std::max(0, (h - val_h) / 2));
+    lv_obj_set_width(val, actual_val_w);
     lv_obj_set_style_text_align(val, LV_TEXT_ALIGN_RIGHT, 0);
     ui::set_text(val, "–");
   }

@@ -2,9 +2,9 @@
   "_meta": { "name": "English" },
   "screen": {},
   "app": {
-    "name": "Ladeampel",
-    "summary": "Shows the PV charging traffic light with plug/charging indicators and PV, house and EV demand.",
-    "tile_name": "Ladeampel",
+    "name": "EV charging light",
+    "summary": "PV charging traffic light with plug and charging indicators, plus remaining solar, house and EV demand.",
+    "tile_name": "EV charging light",
     "tile_example": "PV forecast: 12.4 kWh · House: 6.2 kWh · EV demand: 18.0 kWh",
     "opt_ampel": "Traffic light status",
     "opt_stecker": "Plug connected",
